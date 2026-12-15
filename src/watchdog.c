@@ -11,8 +11,10 @@
 #include <signal.h>
 #include <spawn.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <string.h>
 #include <sys/neutrino.h>
+#include <sys/dispatch.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -68,8 +70,8 @@ static void recover_controller(void)
 
 int main(void)
 {
-    int chid = name_attach(NULL, WATCHDOG_NAME, 0);
-    if (chid == -1) {
+    name_attach_t *attach = name_attach(NULL, WATCHDOG_NAME, 0);
+    if (attach == NULL) {
         perror("name_attach");
         return 1;
     }
@@ -78,12 +80,10 @@ int main(void)
 
     struct _pulse pulse;
     for (;;) {
-        struct _itimer deadline;
-        deadline.nsec = WATCHDOG_DEADLINE_NS;
-        deadline.interval_nsec = 0;
+        uint64_t deadline = WATCHDOG_DEADLINE_NS;
         TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, &deadline, NULL);
 
-        int rcvid = MsgReceive(chid, &pulse, sizeof pulse, NULL);
+        int rcvid = MsgReceive(attach->chid, &pulse, sizeof pulse, NULL);
 
         if (rcvid == 0) {
             if (pulse.code == PULSE_HEARTBEAT) {
@@ -111,3 +111,5 @@ int main(void)
     }
     return 0;
 }
+
+

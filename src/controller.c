@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/neutrino.h>
+#include <sys/dispatch.h>
 #include <time.h>
 #include <unistd.h>
 #include "guardrails.h"
@@ -121,3 +122,4 @@ int main(void)
     }
     return 0;
 }
+

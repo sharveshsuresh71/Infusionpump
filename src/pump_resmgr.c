@@ -60,7 +60,8 @@ static double sensor_sample(void) {
     return v;
 }
 
-static int io_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb) {
+static int io_read(resmgr_context_t *ctp, io_read_t *msg, void *ocb_arg) {
+    iofunc_ocb_t *ocb = (iofunc_ocb_t *)ocb_arg;
     int status = iofunc_read_verify(ctp, msg, ocb, NULL);
     if (status != EOK) {
         return status;
@@ -84,7 +85,8 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb) {
     return _RESMGR_NPARTS(1);
 }
 
-static int io_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
+static int io_write(resmgr_context_t *ctp, io_write_t *msg, void *ocb_arg) {
+    iofunc_ocb_t *ocb = (iofunc_ocb_t *)ocb_arg;
     int status = iofunc_write_verify(ctp, msg, ocb, NULL);
     if (status != EOK) {
         return status;
@@ -158,3 +160,4 @@ int main(void) {
     }
     return 0;
 }
+
