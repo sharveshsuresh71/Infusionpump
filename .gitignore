@@ -1,0 +1,6 @@
+
+# Generated VirtualBox images and local backups
+build/qnx-vbox/
+backup-controller-latch-*/
+backup-safety-*/
+build/heartbeat-diagnostic-backup-*/

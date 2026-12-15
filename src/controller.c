@@ -62,6 +62,7 @@ int main(void)
 
     guard_state_t guard = {0};
     bool alarm_reported = false;
+    bool resource_latched = false;
     double integ = 0.0;
     const double target = TARGET_FLOW_ML_H;
     struct timespec next;
@@ -98,7 +99,8 @@ int main(void)
         if (alarm && !alarm_reported) {
             alarm_reported = true;
             fprintf(stderr, "[controller] ALARM: occlusion suspected, pump held at 0\n");
-            MsgSendPulse(wd_coid, -1, PULSE_ALARM, 0);
+            if (MsgSendPulse(wd_coid, -1, PULSE_ALARM, 0) == -1)
+                perror("[controller] alarm pulse failed");
         }
 
         /* 3. Dose guardrails clamp the command actually sent to the pump */
@@ -106,11 +108,31 @@ int main(void)
         guard_integrate(&guard, flow, DT);
 
         char out[32];
-        int len = snprintf(out, sizeof out, "%.3f", cmd);
-        if (write(pump_fd, out, len) != len)
-            continue;
 
-        MsgSendPulse(wd_coid, -1, PULSE_HEARTBEAT, 0);
+        /* Once the resource manager reports EPERM, command zero thereafter. */
+        if (resource_latched)
+            cmd = 0.0;
+
+        int len = snprintf(out, sizeof out, "%.3f", cmd);
+        int written = (int)write(pump_fd, out, len);
+
+        if (written != len) {
+            if (written < 0 && errno == EPERM) {
+                resource_latched = true;
+                cmd = 0.0;
+
+                fprintf(stderr,
+                        "[controller] Resource manager safety latch active; holding zero flow\n");
+
+                if (write(pump_fd, "0", 1) != 1)
+                    continue;
+            } else {
+                continue;
+            }
+        }
+
+        if (MsgSendPulse(wd_coid, -1, PULSE_HEARTBEAT, 0) == -1)
+            perror("[controller] heartbeat pulse failed");
 
         if (log != NULL) {
             fprintf(log, "%ld,%lld,%.3f,%.3f,%.3f,%.3f,%d\n",

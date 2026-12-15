@@ -39,6 +39,17 @@ static void pump_safe_state(void)
         perror("open " PUMP_DEV " for safe state");
     }
 }
+static void pump_latch_alarm(void)
+{
+    int fd = open(PUMP_DEV, O_WRONLY);
+    if (fd >= 0) {
+        if (write(fd, "ALARM", 5) != 5)
+            perror("write alarm latch");
+        close(fd);
+    } else {
+        perror("open " PUMP_DEV " for alarm latch");
+    }
+}
 
 static void start_controller(void)
 {
@@ -88,11 +99,13 @@ int main(void)
         if (rcvid == 0) {
             if (pulse.code == PULSE_HEARTBEAT) {
                 heartbeats++;
+                if (heartbeats % 100 == 0)
+                    fprintf(stderr, "[watchdog] received %lu heartbeats\n", heartbeats);
             } else if (pulse.code == PULSE_ALARM) {
                 alarms++;
                 fprintf(stderr, "[watchdog] ALARM #%lu: pump held at 0 by controller\n",
                         alarms);
-                pump_safe_state();
+                pump_latch_alarm();
             }
             continue;
         }
@@ -111,5 +124,6 @@ int main(void)
     }
     return 0;
 }
+
 
 
